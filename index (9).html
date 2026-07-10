@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Breast Cancer Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1a1d24;
+    --paper:#eef1f5;
+    --panel:#ffffff;
+    --line:#d7dce3;
+    --accent:#0f5c6b;
+    --accent-2:#0f5c6b;
+    --accent-soft:#e3ecee;
+    --warn-bg:#fdf6ec;
+    --warn-line:#c98a2c;
+    --good:#2f7d5c;
+    --muted:#5c6370;
+    --base-font-size:16px;
+    --font-display:"IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+    --font-body:"IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+    --font-mono:"IBM Plex Mono", "Courier New", monospace;
+    --shadow-soft:0 1px 2px rgba(20,22,28,0.05);
+  }
+
+  /* ---- Dark mode ---- */
+  html[data-theme="dark"]{
+    --ink:#e9edf1;
+    --paper:#15181d;
+    --panel:#1c2027;
+    --line:#31363f;
+    --accent:#3f9fb0;
+    --accent-2:#3f9fb0;
+    --accent-soft:#212b2e;
+    --warn-bg:#332a19;
+    --warn-line:#c98a2c;
+    --good:#4fa07a;
+    --muted:#9096a1;
+    --shadow-soft:0 1px 2px rgba(0,0,0,0.4);
+  }
+
+  /* ---- Accessible mode: high contrast, larger text, stronger focus states ---- */
+  html[data-theme="accessible"]{
+    --ink:#000000;
+    --paper:#ffffff;
+    --panel:#ffffff;
+    --line:#000000;
+    --accent:#0033cc;
+    --accent-2:#0033cc;
+    --accent-soft:#dde6ff;
+    --warn-bg:#fff2cc;
+    --warn-line:#8a5b00;
+    --good:#006622;
+    --muted:#1a1a1a;
+    --base-font-size:19px;
+    --shadow-soft:none;
+  }
+  html[data-theme="accessible"] body{
+    line-height:1.65;
+  }
+  html[data-theme="accessible"] .panel,
+  html[data-theme="accessible"] .disclaimer,
+  html[data-theme="accessible"] #dropzone,
+  html[data-theme="accessible"] #notes,
+  html[data-theme="accessible"] .doodle-toolbar,
+  html[data-theme="accessible"] #explanation{
+    border-width:2px;
+  }
+  html[data-theme="accessible"] button{
+    border:2px solid var(--ink);
+    font-size:1.05rem;
+    padding:13px 22px;
+  }
+  html[data-theme="accessible"] .bar-track{
+    border:1px solid var(--ink);
+  }
+  html[data-theme="accessible"] .step-title{
+    font-weight:800;
+  }
+  html[data-theme="accessible"] .step-number{
+    border:2px solid var(--ink);
+    color:var(--ink);
+    font-weight:800;
+  }
+  html[data-theme="accessible"] *:focus-visible{
+    outline:3px solid #ff6a00;
+    outline-offset:2px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: var(--font-body);
+    background:var(--paper);
+    color:var(--ink);
+    font-size:var(--base-font-size);
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 64px;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .wrap{
+    max-width:640px;
+    width:100%;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:2rem;
+    letter-spacing:-0.02em;
+    margin:0 0 6px;
+  }
+  .subtitle{
+    color:var(--muted);
+    margin:0 0 20px;
+    font-size:1rem;
+    padding-bottom:20px;
+    border-bottom:1px solid var(--line);
+  }
+  .disclaimer{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    background:var(--warn-bg);
+    border:1px solid var(--warn-line);
+    border-radius:6px;
+    padding:14px 16px;
+    font-size:0.88rem;
+    line-height:1.5;
+    margin-bottom:28px;
+  }
+  .disclaimer .icon{
+    flex-shrink:0;
+    font-size:1.1rem;
+    line-height:1.4;
+  }
+  .step{
+    display:flex;
+    gap:16px;
+    align-items:stretch;
+  }
+  .step-marker{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    width:36px;
+    flex-shrink:0;
+  }
+  .step-number{
+    width:32px;
+    height:32px;
+    border-radius:4px;
+    background:var(--panel);
+    border:1.5px solid var(--accent);
+    color:var(--accent);
+    font-family:var(--font-mono);
+    font-weight:600;
+    font-size:0.9rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+  }
+  .step-line{
+    flex:1;
+    width:1px;
+    background:var(--line);
+    margin:6px 0;
+    min-height:12px;
+  }
+  .step:last-of-type .step-line{
+    display:none;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:22px 24px;
+    margin-bottom:8px;
+    flex:1;
+    box-shadow:var(--shadow-soft);
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .step-title{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:1.05rem;
+    letter-spacing:0.01em;
+    margin:0 0 10px;
+    color:var(--ink);
+  }
+  button{
+    font-family:var(--font-body);
+    font-size:0.95rem;
+    padding:11px 22px;
+    border-radius:6px;
+    border:none;
+    background:var(--accent);
+    color:white;
+    cursor:pointer;
+    font-weight:600;
+    letter-spacing:0.01em;
+    transition: background 0.15s ease, opacity 0.15s ease;
+  }
+  button:hover:not(:disabled){
+    opacity:0.9;
+  }
+  button:active:not(:disabled){
+    opacity:0.82;
+  }
+  button:disabled{ background:#a9b3c6; box-shadow:none; cursor:not-allowed; }
+  input[type=file]{
+    display:none;
+  }
+  #dropzone{
+    margin-top:10px;
+    border:2px dashed var(--line);
+    border-radius:6px;
+    padding:32px 16px;
+    text-align:center;
+    cursor:pointer;
+    background:var(--paper);
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  #dropzone:hover{
+    border-color:var(--accent);
+    background:var(--accent-soft);
+  }
+  #dropzone.dragover{
+    border-color:var(--accent);
+    background:var(--accent-soft);
+  }
+  #dropzone .dz-icon{
+    font-size:1.8rem;
+    margin-bottom:6px;
+  }
+  #dropzone .dz-main{
+    font-family:var(--font-display);
+    font-weight:600;
+    margin:0 0 4px;
+  }
+  #dropzone .dz-sub{
+    font-size:0.82rem;
+    color:var(--muted);
+    margin:0;
+  }
+  #image-preview{
+    max-width:100%;
+    max-height:320px;
+    border-radius:6px;
+    display:block;
+  }
+  .image-stage{
+    position:relative;
+    display:none;
+    margin-top:16px;
+    line-height:0;
+  }
+  .image-stage img,
+  .image-stage canvas{
+    border-radius:6px;
+    border:1px solid var(--line);
+  }
+  #doodle-canvas{
+    position:absolute;
+    top:0;
+    left:0;
+    cursor:crosshair;
+    touch-action:none;
+  }
+  .doodle-toolbar{
+    display:none;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-top:12px;
+    padding:10px 12px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:6px;
+  }
+  .doodle-toolbar label{
+    font-size:0.8rem;
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .doodle-toolbar input[type=color]{
+    width:32px;
+    height:28px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:0;
+    cursor:pointer;
+  }
+  .doodle-toolbar input[type=range]{
+    width:90px;
+  }
+  #notes{
+    width:100%;
+    min-height:90px;
+    resize:vertical;
+    font-family:inherit;
+    font-size:0.92rem;
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  #notes:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+  }
+  #export-status{
+    font-size:0.85rem;
+    color:var(--muted);
+    margin-top:10px;
+  }
+  #label-container{
+    margin-top:18px;
+  }
+  .result-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+    font-size:0.95rem;
+  }
+  .label-name{
+    font-weight:500;
+  }
+  .bar-track{
+    flex:1;
+    background:var(--accent-soft);
+    border-radius:3px;
+    height:8px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    background:var(--accent);
+    width:0%;
+    transition:width 0.4s ease;
+  }
+  .pct{
+    width:56px;
+    text-align:right;
+    font-family:var(--font-mono);
+    font-variant-numeric:tabular-nums;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .status{
+    font-size:0.85rem;
+    color:var(--muted);
+    margin-top:10px;
+  }
+  footer{
+    text-align:center;
+    font-size:0.78rem;
+    color:var(--muted);
+    margin-top:28px;
+  }
+  .paste-hint{
+    font-size:0.78rem;
+    color:var(--muted);
+    margin:8px 0 0;
+    text-align:center;
+  }
+  .paste-hint kbd{
+    background:var(--accent-soft);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:1px 6px;
+    font-family:inherit;
+    font-size:0.75rem;
+  }
+  .image-actions{
+    display:none;
+    justify-content:flex-end;
+    margin-top:8px;
+  }
+  .clear-button{
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--line);
+    font-size:0.8rem;
+    font-weight:500;
+    padding:6px 12px;
+  }
+  .clear-button:hover{
+    color:var(--ink);
+    border-color:var(--accent);
+    background:var(--accent-soft);
+    opacity:1;
+  }
+  #explanation{
+    margin-top:16px;
+    padding:12px 14px;
+    border-radius:6px;
+    background:var(--accent-soft);
+    font-size:0.9rem;
+    line-height:1.5;
+    display:none;
+  }
+  /* ---- confetti ---- */
+  .confetti-piece{
+    position:fixed;
+    top:-20px;
+    width:8px;
+    height:14px;
+    opacity:0.9;
+    pointer-events:none;
+    z-index:9999;
+    animation-name:confetti-fall;
+    animation-timing-function:cubic-bezier(0.35, 0, 0.65, 1);
+    animation-fill-mode:forwards;
+  }
+  @keyframes confetti-fall{
+    0%{ transform:translateY(0) rotate(0deg); opacity:1; }
+    100%{ transform:translateY(110vh) rotate(540deg); opacity:0.3; }
+  }
+  .theme-bar{
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    gap:8px;
+    margin-bottom:16px;
+  }
+  .theme-bar label{
+    font-size:0.85rem;
+    color:var(--muted);
+  }
+  #theme-select{
+    font-family:inherit;
+    font-size:0.9rem;
+    padding:7px 10px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:var(--panel);
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .news-section{
+    margin-top:36px;
+    padding-top:28px;
+    border-top:1px solid var(--line);
+  }
+  .news-heading{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:1.05rem;
+    letter-spacing:0.01em;
+    margin:0 0 4px;
+    color:var(--ink);
+  }
+  .news-subheading{
+    font-size:0.85rem;
+    color:var(--muted);
+    margin:0 0 16px;
+  }
+  .ticker-viewport{
+    overflow:hidden;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
+  .ticker-track{
+    display:flex;
+    gap:16px;
+    width:max-content;
+    animation:ticker-scroll 32s linear infinite;
+  }
+  .ticker-viewport:hover .ticker-track,
+  .ticker-track:focus-within{
+    animation-play-state:paused;
+  }
+  @keyframes ticker-scroll{
+    from{ transform:translateX(0); }
+    to{ transform:translateX(-50%); }
+  }
+  .news-card{
+    display:block;
+    flex-shrink:0;
+    width:250px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:16px;
+    text-decoration:none;
+    color:var(--ink);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .news-card:hover,
+  .news-card:focus-visible{
+    border-color:var(--accent);
+    box-shadow:var(--shadow-soft);
+    outline:none;
+  }
+  .news-source{
+    font-family:var(--font-mono);
+    font-size:0.7rem;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:6px;
+  }
+  .news-title{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:0.92rem;
+    line-height:1.35;
+    margin-bottom:6px;
+  }
+  .news-blurb{
+    font-size:0.82rem;
+    line-height:1.45;
+    color:var(--muted);
+    margin-bottom:10px;
+  }
+  .news-link{
+    font-size:0.78rem;
+    font-weight:600;
+    color:var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .ticker-track{ animation:none; }
+    .ticker-viewport{ overflow-x:auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="theme-bar">
+    <label for="theme-select">Theme</label>
+    <select id="theme-select">
+      <option value="standard">Standard</option>
+      <option value="dark">Dark mode</option>
+      <option value="accessible">Accessible mode</option>
+    </select>
+  </div>
+
+  <h1>AI Breast Cancer Detector</h1>
+  <p class="subtitle">A learning project built with a Teachable Machine model</p>
+
+  <div class="disclaimer">
+    <span class="icon">⚠️</span>
+    <span>
+      <strong>For learning purposes only — not a medical tool.</strong>
+      This is a hobby project made with Google's Teachable Machine. It has not
+      been reviewed or approved for medical use, and it can be wrong. It should
+      never be used to make real decisions about health. If you have a health
+      concern, please talk to a doctor.
+    </span>
+  </div>
+
+  <div class="step">
+    <div class="step-marker">
+      <div class="step-number">1</div>
+      <div class="step-line"></div>
+    </div>
+    <div class="panel">
+      <h2 class="step-title">Upload an image</h2>
+      <p style="margin:0 0 12px;">Drag and drop an image below, or click to browse.</p>
+      <div id="dropzone">
+        <div class="dz-icon">📁</div>
+        <p class="dz-main">Drop an image here</p>
+        <p class="dz-sub">or click to choose a file</p>
+      </div>
+      <input type="file" id="image-upload" accept="image/*">
+
+      <div class="image-stage" id="image-stage">
+        <img id="image-preview" alt="Preview of the uploaded image">
+        <canvas id="doodle-canvas"></canvas>
+      </div>
+
+      <div class="doodle-toolbar" id="doodle-toolbar">
+        <label>Color <input type="color" id="doodle-color" value="#e0645a"></label>
+        <label>Brush <input type="range" id="doodle-size" min="1" max="20" value="4"></label>
+        <button class="clear-button" id="clear-doodle-button" type="button">Clear doodle</button>
+      </div>
+
+      <div class="image-actions" id="image-actions">
+        <button class="clear-button" id="clear-button" type="button">✕ Clear image</button>
+      </div>
+      <p class="paste-hint">Tip: you can also copy an image and press <kbd>Ctrl</kbd>+<kbd>V</kbd> (or <kbd>⌘</kbd>+<kbd>V</kbd>) anywhere on this page to paste it in.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-marker">
+      <div class="step-number">2</div>
+      <div class="step-line"></div>
+    </div>
+    <div class="panel">
+      <h2 class="step-title">Run the classifier</h2>
+      <p style="margin:0 0 12px;">See what the model predicts for your image.</p>
+      <button id="predict-button" disabled>Run Classifier</button>
+      <div class="status" id="status">Loading model…</div>
+      <div id="label-container"></div>
+      <div id="explanation"></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-marker">
+      <div class="step-number">3</div>
+      <div class="step-line"></div>
+    </div>
+    <div class="panel">
+      <h2 class="step-title">Add notes</h2>
+      <p style="margin:0 0 12px;">Jot down anything worth remembering about this image.</p>
+      <textarea id="notes" placeholder="e.g. Where this image came from, what you noticed, questions for later..."></textarea>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-marker">
+      <div class="step-number">4</div>
+      <div class="step-line"></div>
+    </div>
+    <div class="panel">
+      <h2 class="step-title">Export</h2>
+      <p style="margin:0 0 12px;">Save the image, doodle, results, and notes together as a PDF.</p>
+      <button id="export-button">Export PDF</button>
+      <div class="status" id="export-status"></div>
+    </div>
+  </div>
+
+  <div class="news-section">
+    <h2 class="news-heading">Breast cancer detection: recent developments</h2>
+    <p class="news-subheading">A few real stories worth reading — hover to pause, click to open.</p>
+    <div class="ticker-viewport">
+      <div class="ticker-track" id="ticker-track">
+        <!-- Cards are inserted here by JavaScript, then duplicated for a seamless loop -->
+      </div>
+    </div>
+  </div>
+
+  <footer>Model hosted on Teachable Machine · Built for learning, not diagnosis</footer>
+</div>
+
+<!-- Lets us generate a PDF file right in the browser -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- These two libraries let the browser run your Teachable Machine model -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+<script>
+  // ---- News ticker: a few real, current stories about AI and breast cancer detection ----
+  const newsItems = [
+    {
+      source: "Imperial College London",
+      title: "Large NHS study: AI matches or exceeds radiologists on breast scans",
+      blurb: "A 175,000-woman study found AI caught more invasive cancers with fewer false positives than human readers, and cut scan-reading time nearly a third.",
+      url: "https://www.imperial.ac.uk/news/articles/global-health-innovation/2026/new-research-conducted-using-google-ai-can-match-or-exceed-radiologists-in-detecting-cancer-in-breast-scans-/"
+    },
+    {
+      source: "RSNA / Radiology",
+      title: "AI flagged early cancer signs up to six years before diagnosis",
+      blurb: "A Swedish study tested three commercial AI systems on past mammograms and found their risk scores were already elevated years ahead of eventual diagnosis.",
+      url: "https://www.rsna.org/news/2026/june/ai-flags-breast-cancer-early"
+    },
+    {
+      source: "Breast Cancer Research Foundation",
+      title: "FDA-authorized AI tools now predict 5-year breast cancer risk",
+      blurb: "Platforms like Clairity Breast and ArteraAI Breast use a routine mammogram to estimate risk, aiming to catch high-risk cases missed by older models.",
+      url: "https://www.bcrf.org/blog/ai-breast-cancer-detection-screening/"
+    },
+    {
+      source: "WBUR News",
+      title: "MIT's AI risk model is now being tested in 100+ hospitals",
+      blurb: "The tool spots subtle mammogram changes invisible to the eye, and has helped find several times more cancers among women it flagged as high-risk.",
+      url: "https://www.wbur.org/news/2026/05/06/artificial-intelligence-doctors-radiology-cancer-detection"
+    }
+  ];
+
+  function renderNewsCard(item) {
+    return `
+      <a class="news-card" href="${item.url}" target="_blank" rel="noopener noreferrer">
+        <div class="news-source">${item.source}</div>
+        <div class="news-title">${item.title}</div>
+        <div class="news-blurb">${item.blurb}</div>
+        <div class="news-link">Read more →</div>
+      </a>
+    `;
+  }
+
+  const tickerTrack = document.getElementById("ticker-track");
+  // Render the set twice back-to-back so the CSS animation can loop seamlessly at -50%
+  tickerTrack.innerHTML = newsItems.map(renderNewsCard).join("") + newsItems.map(renderNewsCard).join("");
+
+  // ---- 0. Theme switcher ----
+  const themeSelect = document.getElementById("theme-select");
+  themeSelect.addEventListener("change", () => {
+    const choice = themeSelect.value;
+    if (choice === "standard") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", choice);
+    }
+  });
+
+  // ---- 1. Point this at your exported model ----
+  const URL = "https://teachablemachine.withgoogle.com/models/WYE6pLt_c/";
+
+  let model, labelContainer, maxPredictions;
+  const statusEl = document.getElementById("status");
+  const predictButton = document.getElementById("predict-button");
+  const imageUpload = document.getElementById("image-upload");
+  const imagePreview = document.getElementById("image-preview");
+
+  // ---- 2. Load the model as soon as the page opens ----
+  async function loadModel() {
+    try {
+      const modelURL = URL + "model.json";
+      const metadataURL = URL + "metadata.json";
+
+      model = await tmImage.load(modelURL, metadataURL);
+      maxPredictions = model.getTotalClasses();
+
+      // Build one result row per class the model knows about
+      labelContainer = document.getElementById("label-container");
+      labelContainer.innerHTML = "";
+      for (let i = 0; i < maxPredictions; i++) {
+        const row = document.createElement("div");
+        row.className = "result-row";
+        row.innerHTML = `
+          <span class="label-name" style="width:120px;"></span>
+          <div class="bar-track"><div class="bar-fill"></div></div>
+          <span class="pct">0%</span>
+        `;
+        labelContainer.appendChild(row);
+      }
+
+      statusEl.textContent = "Model loaded. Upload an image to begin.";
+      predictButton.disabled = false;
+    } catch (err) {
+      statusEl.textContent = "Couldn't load the model. Check the model link is correct and public.";
+      console.error(err);
+    }
+  }
+
+  // ---- 3. Handle picking a file, two ways: clicking the dropzone, or dragging a file onto it ----
+  const dropzone = document.getElementById("dropzone");
+  let uploadedImage = null;
+
+  function handleFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      statusEl.textContent = "That doesn't look like an image file — try a jpg or png.";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      imagePreview.src = e.target.result;
+      document.getElementById("image-stage").style.display = "block";
+      uploadedImage = imagePreview;
+      document.getElementById("image-actions").style.display = "flex";
+      document.getElementById("explanation").style.display = "none";
+      statusEl.textContent = "Image ready. Click 'Run Classifier'.";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Once the image has actually loaded, size the doodle canvas to match it exactly
+  imagePreview.addEventListener("load", () => {
+    if (!imagePreview.src) return;
+    const w = imagePreview.clientWidth;
+    const h = imagePreview.clientHeight;
+    doodleCanvas.width = w;
+    doodleCanvas.height = h;
+    doodleCanvas.style.width = w + "px";
+    doodleCanvas.style.height = h + "px";
+    doodleCtx.clearRect(0, 0, w, h);
+    document.getElementById("doodle-toolbar").style.display = "flex";
+  });
+
+  // Clears the current image and resets the results back to a blank state
+  document.getElementById("clear-button").addEventListener("click", () => {
+    uploadedImage = null;
+    imagePreview.src = "";
+    document.getElementById("image-stage").style.display = "none";
+    imageUpload.value = "";
+    document.getElementById("image-actions").style.display = "none";
+    document.getElementById("explanation").style.display = "none";
+    document.getElementById("doodle-toolbar").style.display = "none";
+    doodleCtx.clearRect(0, 0, doodleCanvas.width, doodleCanvas.height);
+
+    if (labelContainer) {
+      Array.from(labelContainer.children).forEach((row) => {
+        row.querySelector(".bar-fill").style.width = "0%";
+        row.querySelector(".pct").textContent = "0%";
+      });
+    }
+
+    statusEl.textContent = "Model loaded. Upload an image to begin.";
+  });
+
+  // Clicking the dropzone opens the normal file picker
+  dropzone.addEventListener("click", () => imageUpload.click());
+  imageUpload.addEventListener("change", (event) => {
+    handleFile(event.target.files[0]);
+  });
+
+  // Dragging a file over the dropzone highlights it
+  ["dragenter", "dragover"].forEach((eventName) => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.add("dragover");
+    });
+  });
+
+  ["dragleave", "drop"].forEach((eventName) => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.remove("dragover");
+    });
+  });
+
+  // Dropping the file actually loads it
+  dropzone.addEventListener("drop", (e) => {
+    const file = e.dataTransfer.files[0];
+    handleFile(file);
+  });
+
+  // ---- Doodle canvas: draw on top of the uploaded image ----
+  const doodleCanvas = document.getElementById("doodle-canvas");
+  const doodleCtx = doodleCanvas.getContext("2d");
+  const doodleColorPicker = document.getElementById("doodle-color");
+  const doodleSizePicker = document.getElementById("doodle-size");
+  let isDrawing = false;
+
+  function getCanvasPoint(e) {
+    const rect = doodleCanvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  doodleCanvas.addEventListener("pointerdown", (e) => {
+    isDrawing = true;
+    const { x, y } = getCanvasPoint(e);
+    doodleCtx.beginPath();
+    doodleCtx.moveTo(x, y);
+    doodleCanvas.setPointerCapture(e.pointerId);
+  });
+
+  doodleCanvas.addEventListener("pointermove", (e) => {
+    if (!isDrawing) return;
+    const { x, y } = getCanvasPoint(e);
+    doodleCtx.lineWidth = doodleSizePicker.value;
+    doodleCtx.lineCap = "round";
+    doodleCtx.strokeStyle = doodleColorPicker.value;
+    doodleCtx.lineTo(x, y);
+    doodleCtx.stroke();
+  });
+
+  ["pointerup", "pointerleave", "pointercancel"].forEach((eventName) => {
+    doodleCanvas.addEventListener(eventName, () => {
+      isDrawing = false;
+    });
+  });
+
+  document.getElementById("clear-doodle-button").addEventListener("click", () => {
+    doodleCtx.clearRect(0, 0, doodleCanvas.width, doodleCanvas.height);
+  });
+
+  // ---- Paste an image from the clipboard anywhere on the page ----
+  document.addEventListener("paste", (e) => {
+    const items = e.clipboardData.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith("image/")) {
+        const file = items[i].getAsFile();
+        handleFile(file);
+        break;
+      }
+    }
+  });
+
+  // ---- 4. Little helpers for pizzazz ----
+
+  // Plays a short, pleasant "ding" using the Web Audio API — no sound file needed
+  function playDing() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+
+      // Two quick notes for a little "ding-ding" feel
+      [880, 1320].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const startTime = now + i * 0.12;
+        gain.gain.setValueAtTime(0, startTime);
+        gain.gain.linearRampToValueAtTime(0.18, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.35);
+
+        osc.start(startTime);
+        osc.stop(startTime + 0.4);
+      });
+    } catch (err) {
+      console.warn("Couldn't play sound:", err);
+    }
+  }
+
+  // Fires a burst of falling confetti squares from the top of the screen
+  function launchConfetti() {
+    const colors = ["#3d5a80", "#f2a541", "#2f9e64", "#e0645a", "#8bb8e8"];
+    const pieceCount = 60;
+    for (let i = 0; i < pieceCount; i++) {
+      const piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      piece.style.left = Math.random() * 100 + "vw";
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDuration = 1.8 + Math.random() * 1.2 + "s";
+      piece.style.animationDelay = Math.random() * 0.3 + "s";
+      document.body.appendChild(piece);
+      // Clean up after the animation finishes so we don't clutter the page
+      piece.addEventListener("animationend", () => piece.remove());
+    }
+  }
+
+  // Animates a number counting up from 0 to `target` inside the given element
+  function animateCount(el, target, duration = 700) {
+    const start = performance.now();
+    function tick(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // ease-out
+      const current = Math.round(eased * target);
+      el.textContent = current + "%";
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Turns the raw predictions into a plain-English sentence
+  function explainPrediction(sortedPrediction) {
+    const top = sortedPrediction[0];
+    const second = sortedPrediction[1];
+    const topPct = Math.round(top.probability * 100);
+    const gap = second ? topPct - Math.round(second.probability * 100) : 100;
+
+    let confidenceWord;
+    if (topPct >= 90) confidenceWord = "very confident";
+    else if (topPct >= 70) confidenceWord = "fairly confident";
+    else if (topPct >= 50) confidenceWord = "somewhat confident";
+    else confidenceWord = "not very confident";
+
+    let sentence = `The model is ${confidenceWord} this image belongs to "${top.className}" (${topPct}%).`;
+
+    if (second && gap < 15) {
+      sentence += ` It's a close call, though — "${second.className}" wasn't far behind, so treat this result as uncertain.`;
+    }
+
+    return sentence;
+  }
+
+  // ---- 5. Run the model when the button is clicked ----
+  predictButton.addEventListener("click", async () => {
+    if (!uploadedImage) {
+      statusEl.textContent = "Please choose an image first.";
+      return;
+    }
+    statusEl.textContent = "Thinking…";
+    document.getElementById("explanation").style.display = "none";
+
+    const prediction = await model.predict(uploadedImage);
+
+    prediction.forEach((p, i) => {
+      const row = labelContainer.children[i];
+      const pct = Math.round(p.probability * 100);
+      row.querySelector(".label-name").textContent = p.className;
+      row.querySelector(".bar-fill").style.width = pct + "%";
+      animateCount(row.querySelector(".pct"), pct);
+    });
+
+    // Sort a copy of the predictions so we can figure out the top guess
+    const sorted = [...prediction].sort((a, b) => b.probability - a.probability);
+
+    const explanationEl = document.getElementById("explanation");
+    explanationEl.textContent = explainPrediction(sorted);
+    explanationEl.style.display = "block";
+
+    // Celebrate a confident result
+    if (sorted[0].probability >= 0.9) {
+      launchConfetti();
+    }
+
+    playDing();
+    statusEl.textContent = "Done.";
+  });
+
+  // ---- 6. Export everything to a PDF ----
+  const exportButton = document.getElementById("export-button");
+  const exportStatus = document.getElementById("export-status");
+  const notesEl = document.getElementById("notes");
+
+  exportButton.addEventListener("click", async () => {
+    if (!uploadedImage || !imagePreview.src) {
+      exportStatus.textContent = "Upload an image first.";
+      return;
+    }
+
+    exportStatus.textContent = "Building PDF…";
+
+    // Combine the photo and the doodle onto one canvas so they export as a single image
+    const combined = document.createElement("canvas");
+    combined.width = doodleCanvas.width;
+    combined.height = doodleCanvas.height;
+    const combinedCtx = combined.getContext("2d");
+    combinedCtx.drawImage(imagePreview, 0, 0, combined.width, combined.height);
+    combinedCtx.drawImage(doodleCanvas, 0, 0);
+    const combinedImageData = combined.toDataURL("image/png");
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 40;
+    let y = margin;
+
+    // Title
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.text("Image Classifier Results", margin, y);
+    y += 22;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(120);
+    doc.text("For learning purposes only — not a medical tool.", margin, y);
+    doc.setTextColor(0);
+    y += 24;
+
+    // Image (with doodle) — scaled to fit the page width
+    const maxImgWidth = pageWidth - margin * 2;
+    const imgAspect = combined.height / combined.width;
+    const imgWidth = Math.min(maxImgWidth, 320);
+    const imgHeight = imgWidth * imgAspect;
+    doc.addImage(combinedImageData, "PNG", margin, y, imgWidth, imgHeight);
+    y += imgHeight + 24;
+
+    // Results
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.text("Results", margin, y);
+    y += 18;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    Array.from(labelContainer.children).forEach((row) => {
+      const name = row.querySelector(".label-name").textContent || "(unnamed class)";
+      const pct = row.querySelector(".pct").textContent || "0%";
+      doc.text(`${name}: ${pct}`, margin, y);
+      y += 16;
+    });
+    y += 8;
+
+    // Explanation sentence, if one was generated
+    const explanationText = document.getElementById("explanation").textContent;
+    if (explanationText) {
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(10);
+      const wrapped = doc.splitTextToSize(explanationText, pageWidth - margin * 2);
+      doc.text(wrapped, margin, y);
+      y += wrapped.length * 13 + 16;
+    }
+
+    // Notes
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.text("Notes", margin, y);
+    y += 18;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    const notesText = notesEl.value.trim() || "(no notes added)";
+    const wrappedNotes = doc.splitTextToSize(notesText, pageWidth - margin * 2);
+    doc.text(wrappedNotes, margin, y);
+
+    doc.save("classifier-results.pdf");
+    exportStatus.textContent = "PDF downloaded.";
+  });
+
+  loadModel();
+</script>
+</body>
+</html>
